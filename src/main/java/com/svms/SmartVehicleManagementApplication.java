@@ -9,7 +9,9 @@ import java.util.concurrent.TimeUnit;
 public class SmartVehicleManagementApplication {
 
     public static void main(String[] args) {
-        stopPreviousInstanceIfRunning();
+        if (System.getenv("RENDER") == null && System.getenv("CI") == null) {
+            stopPreviousInstanceIfRunning();
+        }
         SpringApplication.run(SmartVehicleManagementApplication.class, args);
     }
 

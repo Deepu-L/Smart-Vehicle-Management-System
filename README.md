@@ -66,7 +66,9 @@ Smart-Vehicle-Management-System/
 ├── Dockerfile
 ├── LICENSE
 ├── docker-compose.yml
+├── docker-entrypoint.sh
 ├── pom.xml
+├── render.yaml
 └── README.md
 ```
 
@@ -131,6 +133,19 @@ Or build the standalone application image with:
 docker build -t fleetpulse:latest .
 docker run -p 8081:8081 -e DB_URL="jdbc:mysql://host.docker.internal:3306/svms_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" fleetpulse:latest
 ```
+
+---
+
+## Deploying to Render
+
+This repository is ready to deploy on **Render** as a Docker Web Service (including via [render.yaml](render.yaml)):
+
+- Binds Render's dynamic `PORT` environment variable automatically (`server.port=${PORT:${SERVER_PORT:8081}}`) with `server.forward-headers-strategy=framework` for HTTPS proxy redirects.
+- Tuned JVM memory limits (`-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC`) to fit comfortably inside Render's 512 MB Free Tier.
+- **Database options on Render**:
+  - **Zero-config demo**: Deploy with no DB variables set — `docker-entrypoint.sh` automatically runs H2 in MySQL compatibility mode (`/tmp/svms_db`) and seeds sample data.
+  - **Render PostgreSQL**: Attach a Render PostgreSQL database (`DATABASE_URL`) and `docker-entrypoint.sh` automatically configures `org.postgresql.Driver` and `PostgreSQLDialect`.
+  - **External MySQL**: Set `DB_URL`, `DB_USERNAME`, and `DB_PASSWORD` in Render Environment Variables.
 
 ---
 

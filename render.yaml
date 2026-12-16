@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: smart-vehicle-management-system
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: AUTO_OPEN_BROWSER
+        value: "false"
+      - key: JAVA_OPTS
+        value: "-XX:MaxRAMPercentage=70.0 -XX:+UseSerialGC -Xss512k"
