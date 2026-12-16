@@ -1,0 +1,6 @@
+{
+    "java.compile.nullAnalysis.mode": "automatic",
+    "boot-java.live-information.automatic-connection.on": false,
+    "java.debug.settings.console": "integratedTerminal",
+    "java.debug.settings.onBuildFailureProceed": false
+}

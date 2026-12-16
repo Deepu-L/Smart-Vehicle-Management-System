@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Driver Management')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Driver Management')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="page-header">
+                <div>
+                    <h2>Driver Directory</h2>
+                    <p class="page-subtitle">Manage <strong th:text="${totalDrivers}">0</strong> registered drivers, licence records, and assigned vehicles.</p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-primary" onclick="openAddDriverModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span>Add New Driver</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <form th:action="@{/drivers}" method="get" class="filter-form">
+                        <div class="input-search-wrap">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            <input type="search" name="search" class="form-control"
+                                   placeholder="Search by driver name, phone, licence, or vehicle..."
+                                   th:value="${search}">
+                        </div>
+
+                        <select name="assigned" class="form-control" style="max-width: 190px;" onchange="this.form.submit()">
+                            <option value="" th:selected="${selectedAssigned == ''}">All Drivers</option>
+                            <option value="ASSIGNED" th:selected="${selectedAssigned == 'ASSIGNED'}">Assigned Vehicle</option>
+                            <option value="UNASSIGNED" th:selected="${selectedAssigned == 'UNASSIGNED'}">Unassigned</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-navy">Search</button>
+                        <a th:if="${!search.isEmpty() or !selectedAssigned.isEmpty()}" th:href="@{/drivers}" class="btn btn-secondary">Reset</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Driver ID</th>
+                            <th>Driver Name</th>
+                            <th>Contact Number</th>
+                            <th>Driving Licence Number</th>
+                            <th>Assigned Vehicle</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(drivers)}">
+                            <td colspan="6">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>
+                                        </svg>
+                                    </div>
+                                    <h4>No drivers found</h4>
+                                    <p>Add a new driver or adjust your search query.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="d : ${drivers}" class="clickable-row"
+                            th:attr="data-id=${d.id},
+                                     data-formattedid=${d.formattedId},
+                                     data-name=${d.driverName},
+                                     data-contact=${d.contactNumber},
+                                     data-licence=${d.licenceNumber},
+                                     data-vehicleid=${d.assignedVehicle != null ? d.assignedVehicle.id : ''},
+                                     data-vehiclenumber=${d.assignedVehicle != null ? d.assignedVehicle.vehicleNumber : ''},
+                                     data-vehiclename=${d.assignedVehicle != null ? d.assignedVehicle.vehicleName : ''},
+                                     data-vehicletype=${d.assignedVehicle != null ? d.assignedVehicle.vehicleType : ''}"
+                            onclick="openDriverDetailModal(this)">
+                            <td><span class="code-pill" th:text="${d.formattedId}">DR-001</span></td>
+                            <td><span class="primary-cell" th:text="${d.driverName}">Rajesh Kumar</span></td>
+                            <td class="tabular-nums" th:text="${d.contactNumber}">+91 98450 11234</td>
+                            <td><span class="code-pill" th:text="${d.licenceNumber}">KA0120180045123</span></td>
+                            <td>
+                                <div th:if="${d.assignedVehicle != null}" class="vehicle-cell-wrap">
+                                    <span th:replace="~{fragments/layout :: vehicleIcon(${d.assignedVehicle.vehicleType})}"></span>
+                                    <div>
+                                        <div class="primary-cell" th:text="${d.assignedVehicle.vehicleNumber}">KA-01-MH-2041</div>
+                                        <div class="secondary-cell" th:text="${d.assignedVehicle.vehicleName}">Toyota Innova</div>
+                                    </div>
+                                </div>
+                                <span th:if="${d.assignedVehicle == null}" style="color: var(--slate-400);">Unassigned</span>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="table-actions">
+                                    <button type="button" class="btn-icon-only" title="Edit Driver"
+                                            th:attr="data-id=${d.id},
+                                                     data-name=${d.driverName},
+                                                     data-contact=${d.contactNumber},
+                                                     data-licence=${d.licenceNumber},
+                                                     data-vehicleid=${d.assignedVehicle != null ? d.assignedVehicle.id : ''}"
+                                            onclick="event.stopPropagation(); openEditDriverModal(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="btn-icon-only danger" title="Delete Driver"
+                                            th:attr="data-url=@{/drivers/delete/{id}(id=${d.id})}, data-label=${d.driverName}"
+                                            onclick="event.stopPropagation(); openDeleteModal(this.dataset.url, this.dataset.label)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Add / Edit Driver Modal -->
+<div class="modal-overlay" id="driverModal" role="dialog" aria-modal="true" aria-labelledby="driverModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 class="modal-title" id="driverModalTitle">Add New Driver</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="driverForm" th:action="@{/drivers/save}" method="post" data-validate="true" novalidate>
+            <input type="hidden" id="d_id" name="id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="d_name" class="form-label">Driver Full Name *</label>
+                        <input type="text" id="d_name" name="driverName" class="form-control"
+                               placeholder="e.g. Rajesh Kumar" required maxlength="100"
+                               data-error-msg="Driver name is required.">
+                        <div class="form-error" data-error-for="d_name"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="d_contact" class="form-label">Contact Number *</label>
+                        <input type="text" id="d_contact" name="contactNumber" class="form-control"
+                               placeholder="e.g. +91 98450 11234" required pattern="^[0-9+\-\s()]{7,20}$"
+                               data-error-msg="Enter a valid 7-20 digit contact number.">
+                        <div class="form-error" data-error-for="d_contact"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="d_licence" class="form-label">Driving Licence Number *</label>
+                        <input type="text" id="d_licence" name="licenceNumber" class="form-control"
+                               placeholder="e.g. KA0120180045123" required maxlength="40"
+                               data-error-msg="Driving licence number is required.">
+                        <div class="form-error" data-error-for="d_licence"></div>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="d_vehicleId" class="form-label">Assigned Vehicle</label>
+                        <select id="d_vehicleId" name="vehicleId" class="form-control">
+                            <option value="">-- Unassigned --</option>
+                            <option th:each="v : ${vehicles}"
+                                    th:value="${v.id}"
+                                    th:text="${v.vehicleNumber + ' - ' + v.vehicleName + ' (' + v.status.displayName + ')'}">
+                                KA-01-MH-2041 - Toyota Innova
+                            </option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Driver</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Driver Details Modal -->
+<div class="modal-overlay" id="driverDetailModal" role="dialog" aria-modal="true" aria-labelledby="driverDetailTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div class="vehicle-cell-wrap">
+                <span class="avatar-circle" id="dd_avatar" style="width: 38px; height: 38px; font-size: 14px;">DR</span>
+                <div>
+                    <h3 class="modal-title" id="driverDetailTitle">Driver Details</h3>
+                    <div class="secondary-cell" id="dd_subtitle">Profile, Assigned Vehicle &amp; Trips</div>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="driverDetailBody">
+            <!-- Populated dynamically via app.js -->
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <button type="button" class="btn btn-primary" id="dd_editBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+                <span>Edit Driver</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: deleteModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

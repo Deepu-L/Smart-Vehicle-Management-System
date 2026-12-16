@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Vehicle Management')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Vehicle Management')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="page-header">
+                <div>
+                    <h2>Registered Fleet Vehicles</h2>
+                    <p class="page-subtitle">
+                        Total: <strong th:text="${totalCount}">0</strong> &bull;
+                        Available: <strong th:text="${availableCount}">0</strong> &bull;
+                        In Use: <strong th:text="${inUseCount}">0</strong> &bull;
+                        Maintenance: <strong th:text="${maintenanceCount}">0</strong>
+                    </p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-primary" onclick="openAddVehicleModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span>Add New Vehicle</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <form th:action="@{/vehicles}" method="get" class="filter-form">
+                        <div class="input-search-wrap">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            <input type="search" name="search" class="form-control"
+                                   placeholder="Search by vehicle number, name, model, or type..."
+                                   th:value="${search}">
+                        </div>
+
+                        <select name="status" class="form-control" style="max-width: 190px;" onchange="this.form.submit()">
+                            <option value="">All Statuses</option>
+                            <option th:each="st : ${statuses}"
+                                    th:value="${st.name()}"
+                                    th:text="${st.displayName}"
+                                    th:selected="${selectedStatus == st.name()}">Available</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-navy">Search</button>
+                        <a th:if="${!search.isEmpty() or !selectedStatus.isEmpty()}" th:href="@{/vehicles}" class="btn btn-secondary">Reset</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Vehicle ID</th>
+                            <th>Vehicle Number</th>
+                            <th>Vehicle Name &amp; Model</th>
+                            <th>Type</th>
+                            <th>Fuel</th>
+                            <th>Registration Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(vehicles)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                                            <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
+                                        </svg>
+                                    </div>
+                                    <h4>No vehicles found</h4>
+                                    <p>Try adjusting your search filter or register a new vehicle.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="v : ${vehicles}" class="clickable-row"
+                            th:attr="data-id=${v.id},
+                                     data-formattedid=${v.formattedId},
+                                     data-number=${v.vehicleNumber},
+                                     data-name=${v.vehicleName},
+                                     data-type=${v.vehicleType},
+                                     data-model=${v.model},
+                                     data-fuel=${v.fuelType},
+                                     data-regdate=${v.registrationDate},
+                                     data-status=${v.status.name()},
+                                     data-statusdisplay=${v.status.displayName}"
+                            onclick="openVehicleDetailModal(this)">
+                            <td><span class="code-pill" th:text="${v.formattedId}">VH-001</span></td>
+                            <td>
+                                <div class="vehicle-cell-wrap">
+                                    <span th:replace="~{fragments/layout :: vehicleIcon(${v.vehicleType})}"></span>
+                                    <span class="primary-cell" th:text="${v.vehicleNumber}">KA-01-MH-2041</span>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="primary-cell" th:text="${v.vehicleName}">Toyota Innova Hycross</div>
+                                <div class="secondary-cell" th:text="${v.model}">2024 ZX Hybrid</div>
+                            </td>
+                            <td th:text="${v.vehicleType}">SUV</td>
+                            <td th:text="${v.fuelType}">Hybrid</td>
+                            <td class="tabular-nums" th:text="${v.registrationDate}">2026-01-15</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="'badge-' + ${#strings.toLowerCase(v.status.name())}"
+                                      th:text="${v.status.displayName}">Available</span>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="table-actions">
+                                    <button type="button" class="btn-icon-only" title="Edit Vehicle"
+                                            th:attr="data-id=${v.id},
+                                                     data-number=${v.vehicleNumber},
+                                                     data-name=${v.vehicleName},
+                                                     data-type=${v.vehicleType},
+                                                     data-model=${v.model},
+                                                     data-fuel=${v.fuelType},
+                                                     data-regdate=${v.registrationDate},
+                                                     data-status=${v.status.name()}"
+                                            onclick="event.stopPropagation(); openEditVehicleModal(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="btn-icon-only danger" title="Delete Vehicle"
+                                            th:attr="data-url=@{/vehicles/delete/{id}(id=${v.id})}, data-label=${v.vehicleNumber + ' (' + v.vehicleName + ')'}"
+                                            onclick="event.stopPropagation(); openDeleteModal(this.dataset.url, this.dataset.label)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Add / Edit Vehicle Modal -->
+<div class="modal-overlay" id="vehicleModal" role="dialog" aria-modal="true" aria-labelledby="vehicleModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 class="modal-title" id="vehicleModalTitle">Add New Vehicle</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="vehicleForm" th:action="@{/vehicles/save}" method="post" data-validate="true" novalidate>
+            <input type="hidden" id="v_id" name="id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="v_number" class="form-label">Vehicle Number *</label>
+                        <input type="text" id="v_number" name="vehicleNumber" class="form-control"
+                               placeholder="e.g. KA-01-AB-1234" required maxlength="30"
+                               data-error-msg="Vehicle registration number is required.">
+                        <div class="form-error" data-error-for="v_number"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v_name" class="form-label">Vehicle Name *</label>
+                        <input type="text" id="v_name" name="vehicleName" class="form-control"
+                               placeholder="e.g. Toyota Innova" required maxlength="100"
+                               data-error-msg="Vehicle name is required.">
+                        <div class="form-error" data-error-for="v_name"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v_type" class="form-label">Vehicle Type *</label>
+                        <select id="v_type" name="vehicleType" class="form-control" required>
+                            <option value="SUV">SUV</option>
+                            <option value="Sedan">Sedan</option>
+                            <option value="Truck">Truck</option>
+                            <option value="Van">Van</option>
+                            <option value="Bus">Bus</option>
+                            <option value="Electric">Electric</option>
+                        </select>
+                        <div class="form-error" data-error-for="v_type"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v_model" class="form-label">Model *</label>
+                        <input type="text" id="v_model" name="model" class="form-control"
+                               placeholder="e.g. 2024 ZX Hybrid" required maxlength="60"
+                               data-error-msg="Model name/year is required.">
+                        <div class="form-error" data-error-for="v_model"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v_fuel" class="form-label">Fuel Type *</label>
+                        <select id="v_fuel" name="fuelType" class="form-control" required>
+                            <option value="Petrol">Petrol</option>
+                            <option value="Diesel">Diesel</option>
+                            <option value="Hybrid">Hybrid</option>
+                            <option value="Electric">Electric</option>
+                            <option value="CNG">CNG</option>
+                        </select>
+                        <div class="form-error" data-error-for="v_fuel"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="v_regDate" class="form-label">Registration Date *</label>
+                        <input type="date" id="v_regDate" name="registrationDate" class="form-control" required
+                               data-error-msg="Registration date is required.">
+                        <div class="form-error" data-error-for="v_regDate"></div>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="v_status" class="form-label">Operational Status *</label>
+                        <select id="v_status" name="status" class="form-control" required>
+                            <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.displayName}">Available</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Vehicle</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Vehicle Details Modal -->
+<div class="modal-overlay" id="vehicleDetailModal" role="dialog" aria-modal="true" aria-labelledby="vehicleDetailTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div class="vehicle-cell-wrap">
+                <span class="vehicle-mini-icon lg" id="vd_icon"></span>
+                <div>
+                    <h3 class="modal-title" id="vehicleDetailTitle">Vehicle Details</h3>
+                    <div class="secondary-cell" id="vd_subtitle">Vehicle Specifications &amp; History</div>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="vehicleDetailBody">
+            <!-- Populated dynamically via app.js -->
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <button type="button" class="btn btn-primary" id="vd_editBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+                <span>Edit Vehicle</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: deleteModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

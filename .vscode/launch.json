@@ -1,0 +1,20 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "type": "java",
+      "name": "Run FleetPulse (Spring Boot)",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "mainClass": "com.svms.SmartVehicleManagementApplication",
+      "projectName": "com.svms-smart-vehicle-management",
+      "console": "integratedTerminal",
+      "preLaunchTask": "Stop Duplicate FleetPulse Instance",
+      "serverReadyAction": {
+        "pattern": "Started SmartVehicleManagementApplication in",
+        "uriFormat": "http://localhost:8081",
+        "action": "openExternally"
+      }
+    }
+  ]
+}

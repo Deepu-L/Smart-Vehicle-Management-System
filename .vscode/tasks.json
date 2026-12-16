@@ -1,0 +1,28 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Stop Duplicate FleetPulse Instance",
+      "type": "shell",
+      "command": "PIDS=$(lsof -ti :8081 -sTCP:LISTEN 2>/dev/null || true); if [ -n \"$PIDS\" ]; then echo \"Stopping existing server on port 8081 ($PIDS)...\"; kill -15 $PIDS 2>/dev/null || true; sleep 1; REMAIN=$(lsof -ti :8081 -sTCP:LISTEN 2>/dev/null || true); if [ -n \"$REMAIN\" ]; then kill -9 $REMAIN 2>/dev/null || true; fi; fi; echo \"Port 8081 is clear.\"",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "silent",
+        "panel": "shared",
+        "clear": false
+      }
+    },
+    {
+      "label": "Start FleetPulse (Maven + Open Browser)",
+      "type": "shell",
+      "dependsOn": "Stop Duplicate FleetPulse Instance",
+      "command": "(until curl --noproxy '*' -sf http://127.0.0.1:8081/login >/dev/null 2>&1; do sleep 1; done; open http://localhost:8081) & mvn spring-boot:run",
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "focus": true
+      }
+    }
+  ]
+}

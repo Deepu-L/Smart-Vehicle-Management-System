@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Maintenance Management')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Maintenance Management')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="page-header">
+                <div>
+                    <h2>Service &amp; Maintenance Log</h2>
+                    <p class="page-subtitle">
+                        Records: <strong th:text="${totalRecords}">0</strong> &bull;
+                        Scheduled: <strong th:text="${scheduledCount}">0</strong> &bull;
+                        In Progress: <strong th:text="${inProgressCount}">0</strong> &bull;
+                        Total Spend: <strong>&#8377;<span th:text="${#numbers.formatDecimal(totalCost, 1, 'COMMA', 2, 'POINT')}">0.00</span></strong>
+                    </p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-primary" onclick="openAddMaintenanceModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span>Add Maintenance Record</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <form th:action="@{/maintenance}" method="get" class="filter-form">
+                        <div class="input-search-wrap">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            <input type="search" name="search" class="form-control"
+                                   placeholder="Search by vehicle number, name, or description..."
+                                   th:value="${search}">
+                        </div>
+
+                        <select name="status" class="form-control" style="max-width: 200px;" onchange="this.form.submit()">
+                            <option value="">All Statuses</option>
+                            <option th:each="st : ${statuses}"
+                                    th:value="${st.name()}"
+                                    th:text="${st.displayName}"
+                                    th:selected="${selectedStatus == st.name()}">Scheduled</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-navy">Search</button>
+                        <a th:if="${!search.isEmpty() or !selectedStatus.isEmpty()}" th:href="@{/maintenance}" class="btn btn-secondary">Reset</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Record ID</th>
+                            <th>Vehicle Number</th>
+                            <th>Maintenance Date</th>
+                            <th>Description</th>
+                            <th>Cost</th>
+                            <th>Status</th>
+                            <th>Quick Update</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(records)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                                        </svg>
+                                    </div>
+                                    <h4>No maintenance records found</h4>
+                                    <p>Log a new maintenance entry using the button above.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="rec : ${records}" class="clickable-row"
+                            th:attr="data-id=${rec.id},
+                                     data-formattedid=${rec.formattedId},
+                                     data-vehicleid=${rec.vehicle.id},
+                                     data-vehiclenumber=${rec.vehicle.vehicleNumber},
+                                     data-vehiclename=${rec.vehicle.vehicleName},
+                                     data-vehicletype=${rec.vehicle.vehicleType},
+                                     data-date=${rec.maintenanceDate},
+                                     data-desc=${rec.description},
+                                     data-cost=${rec.cost},
+                                     data-status=${rec.status.name()},
+                                     data-statusdisplay=${rec.status.displayName}"
+                            onclick="openMaintenanceDetailModal(this)">
+                            <td><span class="code-pill" th:text="${rec.formattedId}">MN-001</span></td>
+                            <td>
+                                <div class="vehicle-cell-wrap">
+                                    <span th:replace="~{fragments/layout :: vehicleIcon(${rec.vehicle.vehicleType})}"></span>
+                                    <div>
+                                        <div class="primary-cell" th:text="${rec.vehicle.vehicleNumber}">KA-03-VN-3109</div>
+                                        <div class="secondary-cell" th:text="${rec.vehicle.vehicleName}">Force Traveller</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="tabular-nums" th:text="${rec.maintenanceDate}">2026-12-11</td>
+                            <td th:text="${rec.description}">Brake pad replacement</td>
+                            <td class="tabular-nums primary-cell">&#8377;<span th:text="${#numbers.formatDecimal(rec.cost, 1, 'COMMA', 2, 'POINT')}">0.00</span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="'badge-' + ${#strings.toLowerCase(rec.status.name())}"
+                                      th:text="${rec.status.displayName}">Scheduled</span>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <form th:action="@{/maintenance/status/{id}(id=${rec.id})}" method="post">
+                                    <select name="status" class="inline-status-select" onchange="this.form.submit()" aria-label="Change maintenance status">
+                                        <option th:each="st : ${statuses}"
+                                                th:value="${st.name()}"
+                                                th:text="${st.displayName}"
+                                                th:selected="${rec.status == st}">Scheduled</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="table-actions">
+                                    <button type="button" class="btn-icon-only" title="Edit Record"
+                                            th:attr="data-id=${rec.id},
+                                                     data-vehicleid=${rec.vehicle.id},
+                                                     data-date=${rec.maintenanceDate},
+                                                     data-desc=${rec.description},
+                                                     data-cost=${rec.cost},
+                                                     data-status=${rec.status.name()}"
+                                            onclick="event.stopPropagation(); openEditMaintenanceModal(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="btn-icon-only danger" title="Delete Record"
+                                            th:attr="data-url=@{/maintenance/delete/{id}(id=${rec.id})}, data-label=${rec.formattedId + ' for ' + rec.vehicle.vehicleNumber}"
+                                            onclick="event.stopPropagation(); openDeleteModal(this.dataset.url, this.dataset.label)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Add / Edit Maintenance Modal -->
+<div class="modal-overlay" id="maintenanceModal" role="dialog" aria-modal="true" aria-labelledby="maintenanceModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 class="modal-title" id="maintenanceModalTitle">Log Maintenance Record</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="maintenanceForm" th:action="@{/maintenance/save}" method="post" data-validate="true" novalidate>
+            <input type="hidden" id="m_id" name="id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group full">
+                        <label for="m_vehicleId" class="form-label">Vehicle Number *</label>
+                        <select id="m_vehicleId" name="vehicleId" class="form-control" required
+                                data-error-msg="Please select a vehicle.">
+                            <option value="">-- Select Vehicle --</option>
+                            <option th:each="v : ${vehicles}"
+                                    th:value="${v.id}"
+                                    th:text="${v.vehicleNumber + ' - ' + v.vehicleName + ' (' + v.status.displayName + ')'}">
+                                Vehicle
+                            </option>
+                        </select>
+                        <div class="form-error" data-error-for="m_vehicleId"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="m_date" class="form-label">Maintenance Date *</label>
+                        <input type="date" id="m_date" name="maintenanceDate" class="form-control" required
+                               data-error-msg="Maintenance date is required.">
+                        <div class="form-error" data-error-for="m_date"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="m_cost" class="form-label">Maintenance Cost (&#8377;) *</label>
+                        <input type="number" id="m_cost" name="cost" class="form-control"
+                               step="0.01" min="0" placeholder="e.g. 4500.00" required
+                               data-error-msg="Enter a valid non-negative cost.">
+                        <div class="form-error" data-error-for="m_cost"></div>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="m_status" class="form-label">Maintenance Status *</label>
+                        <select id="m_status" name="status" class="form-control" required>
+                            <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.displayName}">Scheduled</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="m_desc" class="form-label">Maintenance Description *</label>
+                        <textarea id="m_desc" name="description" class="form-control" required maxlength="255"
+                                  placeholder="Describe repairs, parts replaced, or periodic inspection details..."
+                                  data-error-msg="Maintenance description is required."></textarea>
+                        <div class="form-error" data-error-for="m_desc"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Record</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Maintenance Details Modal -->
+<div class="modal-overlay" id="maintenanceDetailModal" role="dialog" aria-modal="true" aria-labelledby="maintenanceDetailTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div class="vehicle-cell-wrap">
+                <span class="vehicle-mini-icon lg" id="md_icon"></span>
+                <div>
+                    <h3 class="modal-title" id="maintenanceDetailTitle">Maintenance Details</h3>
+                    <div class="secondary-cell" id="md_subtitle">Service Record &amp; Vehicle History</div>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="maintenanceDetailBody">
+            <!-- Populated dynamically via app.js -->
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <button type="button" class="btn btn-primary" id="md_editBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+                <span>Edit Record</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: deleteModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

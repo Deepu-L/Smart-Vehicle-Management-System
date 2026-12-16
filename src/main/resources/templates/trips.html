@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Trip Management')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Trip Management')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="page-header">
+                <div>
+                    <h2>Trip Dispatch &amp; History</h2>
+                    <p class="page-subtitle">
+                        Total: <strong th:text="${totalTrips}">0</strong> &bull;
+                        Pending: <strong th:text="${pendingCount}">0</strong> &bull;
+                        Ongoing: <strong th:text="${ongoingCount}">0</strong> &bull;
+                        Completed: <strong th:text="${completedCount}">0</strong>
+                    </p>
+                </div>
+                <div class="header-actions">
+                    <button type="button" class="btn btn-primary" onclick="openAddTripModal()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M5 12h14"/><path d="M12 5v14"/>
+                        </svg>
+                        <span>Create New Trip</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="toolbar">
+                    <form th:action="@{/trips}" method="get" class="filter-form">
+                        <div class="input-search-wrap">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+                            </svg>
+                            <input type="search" name="search" class="form-control"
+                                   placeholder="Search vehicle, driver, origin, or destination..."
+                                   th:value="${search}">
+                        </div>
+
+                        <select name="status" class="form-control" style="max-width: 190px;" onchange="this.form.submit()">
+                            <option value="">All Trip Statuses</option>
+                            <option th:each="st : ${statuses}"
+                                    th:value="${st.name()}"
+                                    th:text="${st.displayName}"
+                                    th:selected="${selectedStatus == st.name()}">Pending</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-navy">Search</button>
+                        <a th:if="${!search.isEmpty() or !selectedStatus.isEmpty()}" th:href="@{/trips}" class="btn btn-secondary">Reset</a>
+                    </form>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Trip ID</th>
+                            <th>Vehicle</th>
+                            <th>Driver</th>
+                            <th>Route (Start &rarr; Destination)</th>
+                            <th>Trip Date</th>
+                            <th>Status</th>
+                            <th>Quick Update</th>
+                            <th>Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(trips)}">
+                            <td colspan="8">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>
+                                        </svg>
+                                    </div>
+                                    <h4>No trip records found</h4>
+                                    <p>Schedule a new trip using the button above.</p>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:each="t : ${trips}" class="clickable-row"
+                            th:attr="data-id=${t.id},
+                                     data-formattedid=${t.formattedId},
+                                     data-vehicleid=${t.vehicle.id},
+                                     data-vehiclenumber=${t.vehicle.vehicleNumber},
+                                     data-vehiclename=${t.vehicle.vehicleName},
+                                     data-vehicletype=${t.vehicle.vehicleType},
+                                     data-driverid=${t.driver.id},
+                                     data-drivername=${t.driver.driverName},
+                                     data-start=${t.startLocation},
+                                     data-dest=${t.destination},
+                                     data-date=${t.tripDate},
+                                     data-status=${t.status.name()},
+                                     data-statusdisplay=${t.status.displayName},
+                                     data-notes=${t.notes != null ? t.notes : ''}"
+                            onclick="openTripDetailModal(this)">
+                            <td><span class="code-pill" th:text="${t.formattedId}">TR-001</span></td>
+                            <td>
+                                <div class="vehicle-cell-wrap">
+                                    <span th:replace="~{fragments/layout :: vehicleIcon(${t.vehicle.vehicleType})}"></span>
+                                    <div>
+                                        <div class="primary-cell" th:text="${t.vehicle.vehicleNumber}">KA-01-MH-2041</div>
+                                        <div class="secondary-cell" th:text="${t.vehicle.vehicleName}">Toyota Innova</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td th:text="${t.driver.driverName}">Rajesh Kumar</td>
+                            <td>
+                                <div class="primary-cell" th:text="${t.startLocation + ' \u2192 ' + t.destination}">Origin to Destination</div>
+                                <div class="secondary-cell" th:if="${t.notes != null and !t.notes.isEmpty()}" th:text="${t.notes}">Notes</div>
+                            </td>
+                            <td class="tabular-nums" th:text="${t.tripDate}">2026-12-11</td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="'badge-' + ${#strings.toLowerCase(t.status.name())}"
+                                      th:text="${t.status.displayName}">Pending</span>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <form th:action="@{/trips/status/{id}(id=${t.id})}" method="post">
+                                    <select name="status" class="inline-status-select" onchange="this.form.submit()" aria-label="Change trip status">
+                                        <option th:each="st : ${statuses}"
+                                                th:value="${st.name()}"
+                                                th:text="${st.displayName}"
+                                                th:selected="${t.status == st}">Pending</option>
+                                    </select>
+                                </form>
+                            </td>
+                            <td onclick="event.stopPropagation()">
+                                <div class="table-actions">
+                                    <button type="button" class="btn-icon-only" title="Edit Trip"
+                                            th:attr="data-id=${t.id},
+                                                     data-vehicleid=${t.vehicle.id},
+                                                     data-driverid=${t.driver.id},
+                                                     data-start=${t.startLocation},
+                                                     data-dest=${t.destination},
+                                                     data-date=${t.tripDate},
+                                                     data-status=${t.status.name()},
+                                                     data-notes=${t.notes != null ? t.notes : ''}"
+                                            onclick="event.stopPropagation(); openEditTripModal(this)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                                        </svg>
+                                    </button>
+                                    <button type="button" class="btn-icon-only danger" title="Delete Trip"
+                                            th:attr="data-url=@{/trips/delete/{id}(id=${t.id})}, data-label=${t.formattedId + ' (' + t.startLocation + ' to ' + t.destination + ')'}"
+                                            onclick="event.stopPropagation(); openDeleteModal(this.dataset.url, this.dataset.label)">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                            <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Add / Edit Trip Modal -->
+<div class="modal-overlay" id="tripModal" role="dialog" aria-modal="true" aria-labelledby="tripModalTitle">
+    <div class="modal-dialog">
+        <div class="modal-header">
+            <h3 class="modal-title" id="tripModalTitle">Schedule New Trip</h3>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <form id="tripForm" th:action="@{/trips/save}" method="post" data-validate="true" novalidate>
+            <input type="hidden" id="t_id" name="id">
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="t_vehicleId" class="form-label">Select Vehicle *</label>
+                        <select id="t_vehicleId" name="vehicleId" class="form-control" required
+                                data-error-msg="Please select a vehicle.">
+                            <option value="">-- Choose Vehicle --</option>
+                            <option th:each="v : ${vehicles}"
+                                    th:value="${v.id}"
+                                    th:text="${v.vehicleNumber + ' - ' + v.vehicleName + ' (' + v.status.displayName + ')'}">
+                                Vehicle
+                            </option>
+                        </select>
+                        <div class="form-error" data-error-for="t_vehicleId"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="t_driverId" class="form-label">Select Driver *</label>
+                        <select id="t_driverId" name="driverId" class="form-control" required
+                                data-error-msg="Please select a driver.">
+                            <option value="">-- Choose Driver --</option>
+                            <option th:each="d : ${drivers}"
+                                    th:value="${d.id}"
+                                    th:text="${d.driverName + ' (' + d.licenceNumber + ')'}">
+                                Driver
+                            </option>
+                        </select>
+                        <div class="form-error" data-error-for="t_driverId"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="t_start" class="form-label">Starting Location *</label>
+                        <input type="text" id="t_start" name="startLocation" class="form-control"
+                               placeholder="e.g. Bengaluru Tech Park" required maxlength="120"
+                               data-error-msg="Starting location is required.">
+                        <div class="form-error" data-error-for="t_start"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="t_dest" class="form-label">Destination *</label>
+                        <input type="text" id="t_dest" name="destination" class="form-control"
+                               placeholder="e.g. Mysuru Corporate Hub" required maxlength="120"
+                               data-error-msg="Destination is required.">
+                        <div class="form-error" data-error-for="t_dest"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="t_date" class="form-label">Trip Date *</label>
+                        <input type="date" id="t_date" name="tripDate" class="form-control" required
+                               data-error-msg="Trip date is required.">
+                        <div class="form-error" data-error-for="t_date"></div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="t_status" class="form-label">Trip Status *</label>
+                        <select id="t_status" name="status" class="form-control" required>
+                            <option th:each="st : ${statuses}" th:value="${st.name()}" th:text="${st.displayName}">Pending</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group full">
+                        <label for="t_notes" class="form-label">Trip Notes (Optional)</label>
+                        <textarea id="t_notes" name="notes" class="form-control" maxlength="255"
+                                  placeholder="Optional dispatch notes or cargo details..."></textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Trip</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Trip Details Modal -->
+<div class="modal-overlay" id="tripDetailModal" role="dialog" aria-modal="true" aria-labelledby="tripDetailTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div class="vehicle-cell-wrap">
+                <span class="vehicle-mini-icon lg" id="td_icon"></span>
+                <div>
+                    <h3 class="modal-title" id="tripDetailTitle">Trip Details</h3>
+                    <div class="secondary-cell" id="td_subtitle">Route, Driver &amp; Vehicle Dispatch</div>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="tripDetailBody">
+            <!-- Populated dynamically via app.js -->
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <button type="button" class="btn btn-primary" id="td_editBtn">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                </svg>
+                <span>Edit Trip</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: deleteModal}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Fleet Reports')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Fleet Reports')}"></header>
+
+        <main class="page-content">
+            <div class="print-only-header">
+                <h1 style="margin: 0; font-size: 22px;">FleetPulse &mdash; Smart Vehicle Management System</h1>
+                <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">
+                    Executive Fleet Summary Report &bull; Generated on <span th:text="${reportDate}">2026-12-11</span>
+                </p>
+            </div>
+
+            <div class="page-header no-print">
+                <div>
+                    <h2>Executive Fleet Reports</h2>
+                    <p class="page-subtitle">Comprehensive summary of vehicles, completed trips, usage metrics, and maintenance expenditure.</p>
+                </div>
+                <div class="header-actions">
+                    <a th:href="@{/reports/export/csv}" class="btn btn-secondary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" x2="12" y1="15" y2="3"/>
+                        </svg>
+                        <span>Export CSV</span>
+                    </a>
+                    <button type="button" class="btn btn-primary" onclick="window.print()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="6 9 6 2 18 2 18 9"/>
+                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                            <rect width="12" height="8" x="6" y="14"/>
+                        </svg>
+                        <span>Print Report</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Metrics -->
+            <section class="kpi-grid">
+                <div class="kpi-card kpi-clickable" role="button" tabindex="0"
+                     onclick="openReportBreakdownModal('vehicles', 'Fleet Vehicles Summary')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReportBreakdownModal('vehicles', 'Fleet Vehicles Summary');}">
+                    <div>
+                        <div class="kpi-label">Total Vehicles</div>
+                        <div class="kpi-value tabular-nums" th:text="${totalVehicles}">0</div>
+                        <div class="kpi-meta">
+                            <span th:text="${availableVehicles}">0</span> Available &bull;
+                            <span th:text="${inUseVehicles}">0</span> In Use
+                        </div>
+                        <div class="kpi-hint no-print">View fleet breakdown &rarr;</div>
+                    </div>
+                    <div class="kpi-icon navy">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/>
+                            <circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="kpi-card kpi-clickable" role="button" tabindex="0"
+                     onclick="openReportBreakdownModal('trips', 'Completed Trips Report')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReportBreakdownModal('trips', 'Completed Trips Report');}">
+                    <div>
+                        <div class="kpi-label">Completed Trips</div>
+                        <div class="kpi-value tabular-nums" th:text="${completedTrips}">0</div>
+                        <div class="kpi-meta">Out of <span th:text="${totalTrips}">0</span> total trips</div>
+                        <div class="kpi-hint no-print">View completed trips &rarr;</div>
+                    </div>
+                    <div class="kpi-icon emerald">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="kpi-card kpi-clickable" role="button" tabindex="0"
+                     onclick="openReportBreakdownModal('maintenance', 'Maintenance Records Report')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReportBreakdownModal('maintenance', 'Maintenance Records Report');}">
+                    <div>
+                        <div class="kpi-label">Maintenance Records</div>
+                        <div class="kpi-value tabular-nums" th:text="${totalMaintenanceRecords}">0</div>
+                        <div class="kpi-meta"><span th:text="${maintenanceVehicles}">0</span> vehicles currently in service</div>
+                        <div class="kpi-hint no-print">View service logs &rarr;</div>
+                    </div>
+                    <div class="kpi-icon amber">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="kpi-card kpi-clickable" role="button" tabindex="0"
+                     onclick="openReportBreakdownModal('maintenance', 'Maintenance Cost Breakdown')"
+                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openReportBreakdownModal('maintenance', 'Maintenance Cost Breakdown');}">
+                    <div>
+                        <div class="kpi-label">Maintenance Expenditure</div>
+                        <div class="kpi-value tabular-nums" style="font-size: 24px;">
+                            &#8377;<span th:text="${#numbers.formatDecimal(totalMaintenanceCost, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                        </div>
+                        <div class="kpi-meta"><span th:text="${totalDrivers}">0</span> active fleet drivers</div>
+                        <div class="kpi-hint no-print">View cost items &rarr;</div>
+                    </div>
+                    <div class="kpi-icon blue">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/>
+                        </svg>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vehicle Usage Statistics -->
+            <div class="card" style="margin-bottom: 24px;">
+                <div class="card-header">
+                    <div>
+                        <h3 class="card-title">Vehicle Usage &amp; Cost Statistics</h3>
+                        <p class="card-subtitle">Trip volume, completion count, and cumulative servicing cost per vehicle</p>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Vehicle ID</th>
+                            <th>Vehicle</th>
+                            <th>Type &amp; Fuel</th>
+                            <th>Current Status</th>
+                            <th>Total Trips</th>
+                            <th>Completed Trips</th>
+                            <th>Service Records</th>
+                            <th>Maintenance Cost</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="stat : ${usageStats}" class="clickable-row"
+                            th:attr="data-id=${stat.vehicle.id},
+                                     data-formattedid=${stat.vehicle.formattedId},
+                                     data-number=${stat.vehicle.vehicleNumber},
+                                     data-name=${stat.vehicle.vehicleName},
+                                     data-type=${stat.vehicle.vehicleType},
+                                     data-model=${stat.vehicle.model},
+                                     data-fuel=${stat.vehicle.fuelType},
+                                     data-regdate=${stat.vehicle.registrationDate},
+                                     data-status=${stat.vehicle.status.name()},
+                                     data-statusdisplay=${stat.vehicle.status.displayName}"
+                            onclick="openVehicleDetailModal(this)">
+                            <td><span class="code-pill" th:text="${stat.vehicle.formattedId}">VH-001</span></td>
+                            <td>
+                                <div class="vehicle-cell-wrap">
+                                    <span th:replace="~{fragments/layout :: vehicleIcon(${stat.vehicle.vehicleType})}"></span>
+                                    <div>
+                                        <div class="primary-cell" th:text="${stat.vehicle.vehicleNumber}">KA-01-MH-2041</div>
+                                        <div class="secondary-cell" th:text="${stat.vehicle.vehicleName}">Toyota Innova</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:text="${stat.vehicle.vehicleType}">SUV</span> &bull;
+                                <span th:text="${stat.vehicle.fuelType}">Hybrid</span>
+                            </td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="'badge-' + ${#strings.toLowerCase(stat.vehicle.status.name())}"
+                                      th:text="${stat.vehicle.status.displayName}">Available</span>
+                            </td>
+                            <td class="tabular-nums primary-cell" th:text="${stat.totalTrips}">0</td>
+                            <td class="tabular-nums" th:text="${stat.completedTrips}">0</td>
+                            <td class="tabular-nums" th:text="${stat.maintenanceCount}">0</td>
+                            <td class="tabular-nums primary-cell">
+                                &#8377;<span th:text="${#numbers.formatDecimal(stat.maintenanceCost, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Breakdown by Type and Fuel -->
+            <section class="two-col-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Fleet Breakdown by Vehicle Type</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="status-stack">
+                            <div th:each="entry : ${typeDistribution}">
+                                <div class="status-row-header">
+                                    <span th:text="${entry.key}">SUV</span>
+                                    <span class="tabular-nums" th:text="${entry.value} + ' vehicle(s)'">1</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill blue"
+                                         th:style="'width:' + (${totalVehicles > 0 ? (entry.value * 100 / totalVehicles) : 0}) + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Fleet Breakdown by Fuel Type</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="status-stack">
+                            <div th:each="entry : ${fuelDistribution}">
+                                <div class="status-row-header">
+                                    <span th:text="${entry.key}">Diesel</span>
+                                    <span class="tabular-nums" th:text="${entry.value} + ' vehicle(s)'">1</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill emerald"
+                                         th:style="'width:' + (${totalVehicles > 0 ? (entry.value * 100 / totalVehicles) : 0}) + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<!-- Report KPI Breakdown Modal -->
+<div class="modal-overlay no-print" id="reportBreakdownModal" role="dialog" aria-modal="true" aria-labelledby="reportBreakdownTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div>
+                <h3 class="modal-title" id="reportBreakdownTitle">Report Details</h3>
+                <div class="secondary-cell" id="reportBreakdownSubtitle">Detailed operational records</div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+            <!-- Vehicles Section -->
+            <div class="kpi-vehicle-list report-section" data-report-section="vehicles">
+                <a th:each="stat : ${usageStats}"
+                   th:href="@{/vehicles(search=${stat.vehicle.vehicleNumber})}"
+                   class="kpi-vehicle-item">
+                    <div class="vehicle-cell-wrap">
+                        <span th:replace="~{fragments/layout :: vehicleIcon(${stat.vehicle.vehicleType})}"></span>
+                        <div>
+                            <div class="primary-cell">
+                                <span class="code-pill" th:text="${stat.vehicle.formattedId}" style="margin-right:6px;">VH-001</span>
+                                <span th:text="${stat.vehicle.vehicleNumber}">KA-01-MH-2041</span>
+                            </div>
+                            <div class="secondary-cell">
+                                <span th:text="${stat.vehicle.vehicleName}">Toyota Innova</span> &bull;
+                                <span th:text="${stat.totalTrips}">0</span> trip(s) &bull;
+                                &#8377;<span th:text="${#numbers.formatDecimal(stat.maintenanceCost, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="'badge-' + ${#strings.toLowerCase(stat.vehicle.status.name())}"
+                          th:text="${stat.vehicle.status.displayName}">Available</span>
+                </a>
+            </div>
+
+            <!-- Completed Trips Section -->
+            <div class="kpi-vehicle-list report-section" data-report-section="trips" style="display: none;">
+                <a th:each="t : ${recentTrips}" th:if="${t.status.name() == 'COMPLETED'}"
+                   th:href="@{/trips(search=${t.vehicle.vehicleNumber})}"
+                   class="kpi-vehicle-item">
+                    <div class="vehicle-cell-wrap">
+                        <span th:replace="~{fragments/layout :: vehicleIcon(${t.vehicle.vehicleType})}"></span>
+                        <div>
+                            <div class="primary-cell">
+                                <span class="code-pill" th:text="${t.formattedId}" style="margin-right:6px;">TR-001</span>
+                                <span th:text="${t.startLocation + ' \u2192 ' + t.destination}">Route</span>
+                            </div>
+                            <div class="secondary-cell">
+                                <span th:text="${t.vehicle.vehicleNumber}">Vehicle</span> &bull;
+                                Driver: <span th:text="${t.driver.driverName}">Driver</span> &bull;
+                                <span th:text="${t.tripDate}">Date</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge badge-completed" th:text="${t.status.displayName}">Completed</span>
+                </a>
+            </div>
+
+            <!-- Maintenance Section -->
+            <div class="kpi-vehicle-list report-section" data-report-section="maintenance" style="display: none;">
+                <a th:each="rec : ${maintenanceRecords}"
+                   th:href="@{/maintenance(search=${rec.vehicle.vehicleNumber})}"
+                   class="kpi-vehicle-item">
+                    <div class="vehicle-cell-wrap">
+                        <span th:replace="~{fragments/layout :: vehicleIcon(${rec.vehicle.vehicleType})}"></span>
+                        <div>
+                            <div class="primary-cell">
+                                <span class="code-pill" th:text="${rec.formattedId}" style="margin-right:6px;">MN-001</span>
+                                <span th:text="${rec.vehicle.vehicleNumber}">Vehicle</span> &mdash;
+                                &#8377;<span th:text="${#numbers.formatDecimal(rec.cost, 1, 'COMMA', 2, 'POINT')}">0.00</span>
+                            </div>
+                            <div class="secondary-cell">
+                                <span th:text="${rec.description}">Service</span> &bull;
+                                <span th:text="${rec.maintenanceDate}">Date</span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="badge"
+                          th:classappend="'badge-' + ${#strings.toLowerCase(rec.status.name())}"
+                          th:text="${rec.status.displayName}">Completed</span>
+                </a>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <a id="reportBreakdownManageLink" th:href="@{/vehicles}" class="btn btn-primary">Open Section</a>
+        </div>
+    </div>
+</div>
+
+<!-- Vehicle Usage Details Modal (from Reports table rows) -->
+<div class="modal-overlay no-print" id="vehicleDetailModal" role="dialog" aria-modal="true" aria-labelledby="vehicleDetailTitle">
+    <div class="modal-dialog lg">
+        <div class="modal-header">
+            <div class="vehicle-cell-wrap">
+                <span class="vehicle-mini-icon lg" id="vd_icon"></span>
+                <div>
+                    <h3 class="modal-title" id="vehicleDetailTitle">Vehicle Details</h3>
+                    <div class="secondary-cell" id="vd_subtitle">Vehicle Specifications &amp; History</div>
+                </div>
+            </div>
+            <button type="button" class="modal-close" data-modal-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="vehicleDetailBody"></div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-modal-close>Close</button>
+            <a id="vd_manageLink" th:href="@{/vehicles}" class="btn btn-primary">Manage / Edit in Vehicles</a>
+        </div>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Settings')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Account Settings')}"></header>
+
+        <main class="page-content">
+            <div th:replace="~{fragments/layout :: alerts}"></div>
+
+            <div class="profile-banner">
+                <span class="avatar-circle lg" th:text="${user.initials}">AM</span>
+                <div>
+                    <h3 th:text="${user.fullName}">Arjun Mehta</h3>
+                    <p>
+                        @<span th:text="${user.username}">admin</span> &bull;
+                        <span th:text="${user.email}">admin@fleetpulse.io</span> &bull;
+                        Role: <strong style="color: #ffffff;" th:text="${user.role}">ADMIN</strong>
+                    </p>
+                </div>
+            </div>
+
+            <section class="two-col-grid">
+                <!-- Profile Information -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Profile Information</h3>
+                            <p class="card-subtitle">Update your account display name and contact email</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/settings/profile}" method="post" data-validate="true" novalidate>
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="s_username" class="form-label">Username</label>
+                                <input type="text" id="s_username" class="form-control" th:value="${user.username}" disabled
+                                       style="background-color: var(--slate-100); color: var(--slate-500);">
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="s_fullName" class="form-label">Full Name *</label>
+                                <input type="text" id="s_fullName" name="fullName" class="form-control"
+                                       th:value="${user.fullName}" required maxlength="100"
+                                       data-error-msg="Full name is required.">
+                                <div class="form-error" data-error-for="s_fullName"></div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="s_email" class="form-label">Email Address *</label>
+                                <input type="email" id="s_email" name="email" class="form-control"
+                                       th:value="${user.email}" required maxlength="120"
+                                       data-error-msg="Please enter a valid email address.">
+                                <div class="form-error" data-error-for="s_email"></div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary">Save Profile Changes</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Change Password -->
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <h3 class="card-title">Security &amp; Password</h3>
+                            <p class="card-subtitle">Change your login password (minimum 6 characters)</p>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/settings/password}" method="post" data-validate="true" novalidate>
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="currentPassword" class="form-label">Current Password *</label>
+                                <input type="password" id="currentPassword" name="currentPassword" class="form-control"
+                                       required data-error-msg="Current password is required.">
+                                <div class="form-error" data-error-for="currentPassword"></div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 14px;">
+                                <label for="newPassword" class="form-label">New Password *</label>
+                                <input type="password" id="newPassword" name="newPassword" class="form-control"
+                                       required minlength="6"
+                                       data-error-msg="New password must be at least 6 characters.">
+                                <div class="form-error" data-error-for="newPassword"></div>
+                            </div>
+
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label for="confirmPassword" class="form-label">Confirm New Password *</label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" class="form-control"
+                                       required minlength="6"
+                                       data-error-msg="Please confirm your new password.">
+                                <div class="form-error" data-error-for="confirmPassword"></div>
+                            </div>
+
+                            <button type="submit" class="btn btn-navy">Update Password</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Session / Logout Card -->
+            <div class="card">
+                <div class="card-body" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
+                    <div>
+                        <h3 class="card-title">Sign Out of Session</h3>
+                        <p class="card-subtitle">End your current session and return to the login screen.</p>
+                    </div>
+                    <form th:action="@{/logout}" method="post" class="logout-form">
+                        <button type="submit" class="btn btn-danger">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                                <polyline points="16 17 21 12 16 7"/>
+                                <line x1="21" x2="9" y1="12" y2="12"/>
+                            </svg>
+                            <span>Logout</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

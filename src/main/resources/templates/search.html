@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Search Results')}"></head>
+<body>
+
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar}"></aside>
+    <div th:replace="~{fragments/layout :: backdrop}"></div>
+
+    <div class="main-wrapper">
+        <header th:replace="~{fragments/layout :: topbar('Global Search')}"></header>
+
+        <main class="page-content">
+            <div class="page-header">
+                <div>
+                    <h2>Search Results for "<span th:text="${query}">query</span>"</h2>
+                    <p class="page-subtitle">
+                        Matches across vehicles (<span th:text="${vehicles.size()}">0</span>),
+                        drivers (<span th:text="${drivers.size()}">0</span>),
+                        trips (<span th:text="${trips.size()}">0</span>),
+                        and maintenance (<span th:text="${maintenanceRecords.size()}">0</span>).
+                    </p>
+                </div>
+                <a th:href="@{/dashboard}" class="btn btn-secondary">Back to Dashboard</a>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Vehicles (<span th:text="${vehicles.size()}">0</span>)</h3>
+                        <a th:href="@{/vehicles(search=${query})}" class="btn btn-secondary btn-sm">Open in Vehicles</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Number</th><th>Name</th><th>Status</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(vehicles)}"><td colspan="3" style="color:var(--slate-500);">No matching vehicles.</td></tr>
+                            <tr th:each="v : ${vehicles}">
+                                <td>
+                                    <div class="vehicle-cell-wrap">
+                                        <span th:replace="~{fragments/layout :: vehicleIcon(${v.vehicleType})}"></span>
+                                        <span class="primary-cell" th:text="${v.vehicleNumber}">Number</span>
+                                    </div>
+                                </td>
+                                <td th:text="${v.vehicleName + ' (' + v.model + ')'}">Name</td>
+                                <td><span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(v.status.name())}" th:text="${v.status.displayName}">Status</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Drivers (<span th:text="${drivers.size()}">0</span>)</h3>
+                        <a th:href="@{/drivers(search=${query})}" class="btn btn-secondary btn-sm">Open in Drivers</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Name</th><th>Licence</th><th>Contact</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(drivers)}"><td colspan="3" style="color:var(--slate-500);">No matching drivers.</td></tr>
+                            <tr th:each="d : ${drivers}">
+                                <td class="primary-cell" th:text="${d.driverName}">Name</td>
+                                <td><span class="code-pill" th:text="${d.licenceNumber}">Licence</span></td>
+                                <td th:text="${d.contactNumber}">Contact</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="two-col-grid">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Trips (<span th:text="${trips.size()}">0</span>)</h3>
+                        <a th:href="@{/trips(search=${query})}" class="btn btn-secondary btn-sm">Open in Trips</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Route</th><th>Vehicle</th><th>Status</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(trips)}"><td colspan="3" style="color:var(--slate-500);">No matching trips.</td></tr>
+                            <tr th:each="t : ${trips}">
+                                <td class="primary-cell" th:text="${t.startLocation + ' \u2192 ' + t.destination}">Route</td>
+                                <td>
+                                    <div class="vehicle-cell-wrap">
+                                        <span th:replace="~{fragments/layout :: vehicleIcon(${t.vehicle.vehicleType})}"></span>
+                                        <span th:text="${t.vehicle.vehicleNumber}">Vehicle</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(t.status.name())}" th:text="${t.status.displayName}">Status</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Maintenance (<span th:text="${maintenanceRecords.size()}">0</span>)</h3>
+                        <a th:href="@{/maintenance(search=${query})}" class="btn btn-secondary btn-sm">Open in Maintenance</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead><tr><th>Vehicle</th><th>Description</th><th>Status</th></tr></thead>
+                            <tbody>
+                            <tr th:if="${#lists.isEmpty(maintenanceRecords)}"><td colspan="3" style="color:var(--slate-500);">No matching records.</td></tr>
+                            <tr th:each="m : ${maintenanceRecords}">
+                                <td>
+                                    <div class="vehicle-cell-wrap">
+                                        <span th:replace="~{fragments/layout :: vehicleIcon(${m.vehicle.vehicleType})}"></span>
+                                        <span class="primary-cell" th:text="${m.vehicle.vehicleNumber}">Vehicle</span>
+                                    </div>
+                                </td>
+                                <td th:text="${m.description}">Description</td>
+                                <td><span class="badge" th:classappend="'badge-' + ${#strings.toLowerCase(m.status.name())}" th:text="${m.status.displayName}">Status</span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
