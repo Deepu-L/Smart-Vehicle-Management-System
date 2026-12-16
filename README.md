@@ -59,10 +59,13 @@ Smart-Vehicle-Management-System/
 │   │       ├── static/js/app.js
 │   │       └── templates/     # Thymeleaf pages & layout fragments
 │   └── test/                  # Automated integration & MockMvc tests
+├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── CONTRIBUTING.md
+├── Dockerfile
 ├── LICENSE
+├── docker-compose.yml
 ├── pom.xml
 └── README.md
 ```
@@ -109,6 +112,25 @@ Hibernate creates all tables automatically on startup and `DataInitializer` seed
      mvn spring-boot:run
      ```
 4. Open [http://localhost:8081](http://localhost:8081).
+
+---
+
+## Running with Docker
+
+To run both **FleetPulse** and **MySQL 8** in containers:
+
+```bash
+docker compose up --build
+```
+
+Then open [http://localhost:8081](http://localhost:8081).
+
+Or build the standalone application image with:
+
+```bash
+docker build -t fleetpulse:latest .
+docker run -p 8081:8081 -e DB_URL="jdbc:mysql://host.docker.internal:3306/svms_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true" fleetpulse:latest
+```
 
 ---
 
