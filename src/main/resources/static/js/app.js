@@ -524,8 +524,8 @@ function initFleetChart() {
         const fill = idx % 2 === 0 ? "#2563eb" : "#0b1324";
 
         svgParts.push(`
-            <g class="chart-bar-group" data-label="${escapeHtml(label)}" data-value="${val}">
-                <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="7" fill="${fill}" opacity="0.92" style="transition: opacity 160ms ease, transform 160ms ease; cursor: pointer;">
+            <g class="chart-bar-group" data-label="${escapeHtml(label)}" data-value="${val}" style="transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);">
+                <rect x="${x}" y="${y}" width="${barW}" height="${barH}" rx="7" fill="${fill}" opacity="0.92" style="transition: opacity 160ms ease, filter 160ms ease; cursor: pointer;">
                     <animate attributeName="height" from="0" to="${barH}" dur="0.45s" fill="freeze" />
                     <animate attributeName="y" from="${padTop + chartH}" to="${y}" dur="0.45s" fill="freeze" />
                 </rect>
@@ -543,7 +543,11 @@ function initFleetChart() {
     container.querySelectorAll(".chart-bar-group").forEach((group) => {
         const rect = group.querySelector("rect");
         group.addEventListener("mouseenter", () => {
-            if (rect) rect.setAttribute("opacity", "1");
+            group.style.transform = "translateY(-3px)";
+            if (rect) {
+                rect.setAttribute("opacity", "1");
+                rect.style.filter = "drop-shadow(0 6px 10px rgba(37, 99, 235, 0.28))";
+            }
             if (tooltip) {
                 tooltip.textContent = `${group.dataset.label}: ${group.dataset.value} vehicle(s)`;
                 tooltip.style.opacity = "1";
@@ -556,7 +560,11 @@ function initFleetChart() {
             tooltip.style.top = `${e.clientY - bounds.top - 32}px`;
         });
         group.addEventListener("mouseleave", () => {
-            if (rect) rect.setAttribute("opacity", "0.92");
+            group.style.transform = "";
+            if (rect) {
+                rect.setAttribute("opacity", "0.92");
+                rect.style.filter = "";
+            }
             if (tooltip) tooltip.style.opacity = "0";
         });
     });

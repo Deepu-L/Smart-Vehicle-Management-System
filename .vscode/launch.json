@@ -9,12 +9,7 @@
       "mainClass": "com.svms.SmartVehicleManagementApplication",
       "projectName": "com.svms-smart-vehicle-management",
       "console": "integratedTerminal",
-      "preLaunchTask": "Stop Duplicate FleetPulse Instance",
-      "serverReadyAction": {
-        "pattern": "Started SmartVehicleManagementApplication in",
-        "uriFormat": "http://localhost:8081",
-        "action": "openExternally"
-      }
+      "preLaunchTask": "Stop Duplicate FleetPulse Instance"
     }
   ]
 }

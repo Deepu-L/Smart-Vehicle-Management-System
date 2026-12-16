@@ -13,10 +13,10 @@
       }
     },
     {
-      "label": "Start FleetPulse (Maven + Open Browser)",
+      "label": "Start FleetPulse (Maven)",
       "type": "shell",
       "dependsOn": "Stop Duplicate FleetPulse Instance",
-      "command": "(until curl --noproxy '*' -sf http://127.0.0.1:8081/login >/dev/null 2>&1; do sleep 1; done; open http://localhost:8081) & mvn spring-boot:run",
+      "command": "mvn spring-boot:run",
       "problemMatcher": [],
       "presentation": {
         "reveal": "always",
